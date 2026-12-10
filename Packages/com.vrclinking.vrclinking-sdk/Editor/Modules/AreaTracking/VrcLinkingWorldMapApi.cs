@@ -65,6 +65,9 @@ namespace VRCLinking.Editor.Modules.AreaTracking
             {
                 request.SetRequestHeader("Content-Type", "application/octet-stream");
                 request.SetRequestHeader("Accept", "application/json");
+                string authorization = _configuration.GetApiKeyWithPrefix("Authorization");
+                if (!string.IsNullOrEmpty(authorization))
+                    request.SetRequestHeader("Authorization", authorization);
                 await SendAsync(request, cancellationToken);
                 if (request.result != UnityWebRequest.Result.Success)
                     throw CreateRequestException("UploadWorldMapPart", request);
@@ -137,6 +140,9 @@ namespace VRCLinking.Editor.Modules.AreaTracking
             RequestOptions options = new RequestOptions();
             options.PathParameters.Add("guildId", ClientUtils.ParameterToString(guildId));
             options.PathParameters.Add("worldId", ClientUtils.ParameterToString(worldId));
+            string authorization = _configuration.GetApiKeyWithPrefix("Authorization");
+            if (!string.IsNullOrEmpty(authorization))
+                options.HeaderParameters.Add("Authorization", authorization);
             return options;
         }
 

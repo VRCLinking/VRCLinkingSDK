@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
+using VRCLinkingAPI.Client;
 using VRCLinkingAPI.Model;
 
 namespace VRCLinking.Editor
@@ -143,17 +144,40 @@ namespace VRCLinking.Editor
         /// </summary>
         public async Task PopulateServers()
         {
-            List<LimitedGuild> guilds = await _apiHelper.GetAvailableGuilds();
             _serverNames.Clear();
             _serverIds.Clear();
+            _serversDropdown.SetEnabled(false);
+            _worldsDropdown.SetEnabled(false);
+
+            List<LimitedGuild> guilds;
+            try
+            {
+                guilds = await _apiHelper.GetAvailableGuilds();
+            }
+            catch (ApiException exception)
+            {
+                var message = exception.ErrorCode == 401
+                    ? "Sign out and sign in again."
+                    : "Could not load servers. See the Console.";
+                _serversDropdown.SetValueWithoutNotify(message);
+                Debug.LogWarning($"VRCLinking: failed to load servers (HTTP {exception.ErrorCode}). {message}");
+                return;
+            }
+
             foreach (LimitedGuild guild in guilds)
             {
                 _serverNames.Add(guild.Name);
                 _serverIds.Add(guild.Id);
             }
 
-            if (_serverNames.Contains(_serversDropdown.value))
+            _serversDropdown.SetEnabled(_serverNames.Count > 0);
+            if (_serverNames.Contains(_serverName))
+            {
+                _serversDropdown.SetValueWithoutNotify(_serverName);
                 await PopulateWorlds();
+            }
+            else
+                _serversDropdown.SetValueWithoutNotify(_serverNames.Count == 0 ? "No servers available." : "Select a server...");
         }
 
         private async Task PopulateWorlds()

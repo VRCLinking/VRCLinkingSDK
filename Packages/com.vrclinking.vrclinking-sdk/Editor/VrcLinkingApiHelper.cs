@@ -19,8 +19,8 @@ namespace VRCLinking.Editor
     {
         const string OauthBaseUrl = "https://vrclinking.com/";
         const string TokenEditorPrefKey = "VRCLinking_ApiToken";
+        const string AuthModeHeader = "X-VRCLinking-SDK-Auth";
         
-        AuthApi _authApi;
         TokenAuthApi _tokenAuthApi;
         UsersApi _usersApi;
         GuildsApi _guildsApi;
@@ -38,8 +38,7 @@ namespace VRCLinking.Editor
         {
             var config = GetConfiguration();
             
-            _authApi = new AuthApi(config);
-            _tokenAuthApi = new TokenAuthApi(config);
+            _tokenAuthApi = new TokenAuthApi(GetConfiguration(includeToken: false));
             _usersApi = new UsersApi(config);
             _guildsApi = new GuildsApi(config);
             _worldsApi = new WorldsApi(config);
@@ -135,10 +134,10 @@ namespace VRCLinking.Editor
             return (AuthStatus.Failed, null);
         }
         
-        public async Task Logout()
+        public void Logout()
         {
-            await _authApi.LogoutAsync();   
             EditorPrefs.DeleteKey(TokenEditorPrefKey);
+            CreateNewApi();
         }
 
         public async Task<List<EncodeRole>> GetAllEncodeRoles(string guildId)
@@ -205,12 +204,18 @@ namespace VRCLinking.Editor
             CancellationToken cancellationToken = default) =>
             _worldMapApi.CancelAsync(guildId, worldId, sessionId, cancellationToken);
         
-        static Configuration GetConfiguration()
+        static Configuration GetConfiguration(bool includeToken = true)
         {
-            // SDK OAuth establishes a cookie-backed session shared by UnityWebRequest.
-            // The token returned by that flow belongs to the legacy session system;
-            // sending it as a bearer API key bypasses session loading on the backend.
-            return new Configuration();
+            var config = new Configuration();
+            config.DefaultHeaders[AuthModeHeader] = "bearer";
+            var token = includeToken ? GetToken() : null;
+            if (!string.IsNullOrEmpty(token))
+            {
+                config.ApiKey["Authorization"] = token;
+                config.ApiKeyPrefix["Authorization"] = "Bearer";
+            }
+
+            return config;
         }
 
         static string GetToken() => EditorPrefs.GetString(TokenEditorPrefKey, "");

@@ -96,7 +96,7 @@ namespace VRCLinking.Editor
         private void OnLogoutPressed()
         {
             UpdateLoginState(LoginState.None);
-            _ = _apiHelper.Logout();
+            _apiHelper.Logout();
             OnLogout?.Invoke();
         }
         
